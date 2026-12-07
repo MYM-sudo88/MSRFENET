@@ -1,4 +1,73 @@
-# UAV-MSRFENet
+## Paper
+[![Paper](https://img.shields.io/badge/Paper-Engineering%20Research%20Express-blue)](https://doi.org/10.1088/2631-8695/aeb85e)
+
+This repository provides the official implementation and selected trained checkpoints for our paper:
+
+**UAV-MSRFENet: A Multi-Scale Receptive-Field Enhancement Network for Robust UAV Detection**
+
+Yimin Mao, Jiaru Shao, Yu Yang, and Zijun Zheng.
+
+*Engineering Research Express*, 2026.
+
+**DOI:** [10.1088/2631-8695/aeb85e](https://doi.org/10.1088/2631-8695/aeb85e)
+
+If you use this code or the released model weights in your research, please cite our paper:
+
+```bibtex
+@article{mao2026uav,
+  title={UAV-MSRFENet: a multi-scale receptive-field enhancement network for robust UAV detection},
+  author={Mao, Yimin and Shao, Jiaru and Yang, Yu and Zheng, Zijun},
+  journal={Engineering Research Express},
+  volume={8},
+  pages={215227},
+  year={2026},
+  doi={10.1088/2631-8695/aeb85e},
+  publisher={IOP Publishing}
+}
+```
+
+## Datasets
+
+The experiments in this work were conducted on two publicly available UAV detection datasets: DUT-Anti-UAV and TIB-Net.
+
+The original datasets are not included in this repository. Please obtain them from their respective sources and follow the original dataset terms and licenses.
+
+### 1. DUT-Anti-UAV
+
+- **Dataset:** [DUT-Anti-UAV](https://github.com/wangdongdut/DUT-Anti-UAV)
+- **Original paper:** Jie Zhao, Jingshu Zhang, Dongdong Li, and Dong Wang, "Vision-Based Anti-UAV Detection and Tracking," *IEEE Transactions on Intelligent Transportation Systems*, vol. 23, no. 12, pp. 25323-25334, 2022.
+- **DOI:** [10.1109/TITS.2022.3177627](https://doi.org/10.1109/TITS.2022.3177627)
+
+```bibtex
+@article{zhao2022dut,
+  title={Vision-Based Anti-UAV Detection and Tracking},
+  author={Zhao, Jie and Zhang, Jingshu and Li, Dongdong and Wang, Dong},
+  journal={IEEE Transactions on Intelligent Transportation Systems},
+  volume={23},
+  number={12},
+  pages={25323--25334},
+  year={2022},
+  doi={10.1109/TITS.2022.3177627}
+}
+```
+
+### 2. TIB-Net
+
+- **Dataset and original project:** [TIB-Net GitHub Repository](https://github.com/kyn0v/TIB-Net)
+- **Original paper:** Han Sun, Jian Yang, Jiaquan Shen, Dong Liang, Liu Ning-Zhong, and Huiyu Zhou, "TIB-Net: Drone Detection Network With Tiny Iterative Backbone," *IEEE Access*, vol. 8, pp. 130697-130707, 2020.
+- **DOI:** [10.1109/ACCESS.2020.3009518](https://doi.org/10.1109/ACCESS.2020.3009518)
+
+```bibtex
+@article{sun2020tibnet,
+  title={TIB-Net: Drone Detection Network With Tiny Iterative Backbone},
+  author={Sun, Han and Yang, Jian and Shen, Jiaquan and Liang, Dong and Ning-Zhong, Liu and Zhou, Huiyu},
+  journal={IEEE Access},
+  volume={8},
+  pages={130697--130707},
+  year={2020},
+  doi={10.1109/ACCESS.2020.3009518}
+}
+
 
 Code and selected trained checkpoints for the UAV-MSRFENet small-UAV detector. This folder contains the modified Ultralytics source needed to load the paper's custom `MSDWResBlock`, `RFAConv`, and `scdh_headv2` modules. The final model configuration is at `ultralytics/cfg/models/11/yolo11n-msdwres_rfaconv_scdh.yaml`.
 
@@ -55,7 +124,13 @@ TensorRT export requires a compatible NVIDIA GPU, JetPack/CUDA/TensorRT environm
 
 ## Attribution and license
 
-This repository contains a modified Ultralytics codebase. Its existing `LICENSE` and package metadata have been retained. Check the licenses and terms of the DUT-Anti-UAV and TIB-Net datasets separately before redistributing their data.
+This repository contains a modified Ultralytics codebase. The original Ultralytics license and relevant package metadata have been retained.
+
+The DUT-Anti-UAV and TIB-Net datasets are publicly available resources maintained by their respective original authors. This repository does not redistribute the original dataset images or annotations. Please refer to the original dataset repositories and publications for data access, licensing, and usage conditions.
+
+If you use these datasets, please cite their corresponding original publications as listed in the [Datasets](#datasets) section.
+
+Please also respect the licensing terms of all third-party code and resources used in this repository.
 
 ## Publish to GitHub
 
