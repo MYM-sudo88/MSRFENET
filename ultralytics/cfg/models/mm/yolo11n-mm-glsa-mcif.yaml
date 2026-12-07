@@ -1,0 +1,63 @@
+# Ultralytics YOLOMM - Edge-guided GLSA + MCIF RGB/Edge fusion
+# Fusion output is cat([RGB_att, RGB_edge_enhanced, Edge_ci]) without MPFN.
+
+nc: 80
+scales:
+  n: [0.50, 0.25, 1024]
+  s: [0.50, 0.50, 1024]
+  m: [0.50, 1.00, 512]
+  l: [1.00, 1.00, 512]
+  x: [1.00, 1.50, 512]
+
+backbone:
+  # RGB branch
+  - [-1, 1, Conv, [64, 3, 2], 'RGB']      # 0-P1/2
+  - [-1, 1, Conv, [128, 3, 2]]            # 1-P2/4
+  - [-1, 2, C3k2, [256, False, 0.25]]     # 2
+  - [-1, 1, Conv, [256, 3, 2]]            # 3-P3/8
+  - [-1, 2, C3k2, [256, False, 0.25]]     # 4 RGB_P3
+  - [-1, 1, Conv, [512, 3, 2]]            # 5-P4/16
+  - [-1, 2, C3k2, [512, True]]            # 6 RGB_P4
+  - [-1, 1, Conv, [1024, 3, 2]]           # 7-P5/32
+  - [-1, 2, C3k2, [1024, True]]           # 8
+  - [-1, 1, SPPF, [1024, 5]]              # 9
+  - [-1, 2, C2PSA, [1024]]                # 10 RGB_P5
+
+  # X/IR branch
+  - [-1, 1, Conv, [64, 3, 2], 'X']        # 11-P1/2
+  - [-1, 1, Conv, [128, 3, 2]]            # 12-P2/4
+  - [-1, 2, C3k2, [256, False, 0.25]]     # 13
+  - [-1, 1, Conv, [256, 3, 2]]            # 14-P3/8
+  - [-1, 2, C3k2, [256, False, 0.25]]     # 15 X_P3
+  - [-1, 1, Conv, [512, 3, 2]]            # 16-P4/16
+  - [-1, 2, C3k2, [512, True]]            # 17 X_P4
+  - [-1, 1, Conv, [1024, 3, 2]]           # 18-P5/32
+  - [-1, 2, C3k2, [1024, True]]           # 19
+  - [-1, 1, SPPF, [1024, 5]]              # 20
+  - [-1, 2, C2PSA, [1024]]                # 21 X_P5
+
+  # Edge-guided GLSA + MCIF direct fusion at P3/P4/P5
+  - [[4, 15], 1, EdgeGuidedMCIFConcat, []]   # 22 Fused_P3: 3C concat
+
+  - [[6, 17], 1, EdgeGuidedMCIFConcat, []]   # 23 Fused_P4: 3C concat
+
+  - [[10, 21], 1, EdgeGuidedMCIFConcat, []]  # 24 Fused_P5: 3C concat
+
+head:
+  - [24, 1, nn.Upsample, [None, 2, "nearest"]]  # 25
+  - [[-1, 23], 1, Concat, [1]]                  # 26
+  - [-1, 2, C3k2, [512, False]]                 # 27
+
+  - [-1, 1, nn.Upsample, [None, 2, "nearest"]]  # 28
+  - [[-1, 22], 1, Concat, [1]]                  # 29
+  - [-1, 2, C3k2, [256, False]]                 # 30 P3/8
+
+  - [-1, 1, Conv, [256, 3, 2]]                  # 31
+  - [[-1, 27], 1, Concat, [1]]                  # 32
+  - [-1, 2, C3k2, [512, False]]                 # 33 P4/16
+
+  - [-1, 1, Conv, [512, 3, 2]]                  # 34
+  - [[-1, 24], 1, Concat, [1]]                  # 35
+  - [-1, 2, C3k2, [1024, True]]                 # 36 P5/32
+
+  - [[30, 33, 36], 1, Detect, [nc]]             # 37

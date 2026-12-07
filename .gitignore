@@ -1,0 +1,30 @@
+# Generated Python and tooling state
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ultralytics_settings/
+.ultralytics_config/
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+
+# Local data and experiment output
+/datasets/
+/runs/
+/train/
+/val/
+/predict/
+/outputs/
+*.engine
+*.onnx
+*.log
+.env
+.env.*
+
+# Keep the deliberately published best.pt files under weights/ tracked.
+# Training-resume checkpoints should not be added later by accident.
+last.pt

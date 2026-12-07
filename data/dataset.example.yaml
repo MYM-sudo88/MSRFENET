@@ -1,0 +1,8 @@
+# Copy this file and set path to the root of your licensed dataset.
+# The dataset itself is not distributed in this repository.
+path: /absolute/path/to/dataset
+train: train/images
+val: val/images
+test: test/images
+nc: 1
+names: [UAV]

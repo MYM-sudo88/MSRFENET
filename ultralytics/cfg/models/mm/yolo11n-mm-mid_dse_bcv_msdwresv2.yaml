@@ -1,0 +1,66 @@
+# YOLO11 RGB+Edge with DSE mid-fusion and Boundary Consensus Voting (BCV).
+# BCV reads Edge-P2 as a one-way observer, converts opposite boundary pairs
+# into P3 center evidence, and appends only those vote channels immediately
+# before the original Detect head. Backbone, FPN/PAN and P3 semantics remain unchanged.
+
+nc: 80
+scales:
+  n: [0.50, 0.25, 1024]
+  s: [0.50, 0.50, 1024]
+  m: [0.50, 1.00, 512]
+  l: [1.00, 1.00, 512]
+  x: [1.00, 1.50, 512]
+
+backbone:
+  # Independent RGB backbone (0-10).
+  - [-1, 1, Conv, [64, 3, 2], 'RGB']
+  - [-1, 1, Conv, [128, 3, 2]]
+  - [-1, 2, CSP_MSDWResV2, [256, False, 0.25]]  # 2 RGB-P2
+  - [-1, 1, Conv, [256, 3, 2]]
+  - [-1, 2, CSP_MSDWResV2, [512, False, 0.25]]  # 4 RGB-P3
+  - [-1, 1, Conv, [512, 3, 2]]
+  - [-1, 2, CSP_MSDWResV2, [512, True]]         # 6 RGB-P4
+  - [-1, 1, Conv, [1024, 3, 2]]
+  - [-1, 2, CSP_MSDWResV2, [1024, True]]
+  - [-1, 1, SPPF, [1024, 5]]
+  - [-1, 2, C2PSA, [1024]]                      # 10 RGB-P5
+
+  # Independent Edge backbone (11-21).
+  - [-1, 1, Conv, [64, 3, 2], 'X']
+  - [-1, 1, Conv, [128, 3, 2]]
+  - [-1, 2, CSP_MSDWResV2, [256, False, 0.25]]  # 13 Edge-P2
+  - [-1, 1, Conv, [256, 3, 2]]
+  - [-1, 2, CSP_MSDWResV2, [512, False, 0.25]]  # 15 Edge-P3
+  - [-1, 1, Conv, [512, 3, 2]]
+  - [-1, 2, CSP_MSDWResV2, [512, True]]         # 17 Edge-P4
+  - [-1, 1, Conv, [1024, 3, 2]]
+  - [-1, 2, CSP_MSDWResV2, [1024, True]]
+  - [-1, 1, SPPF, [1024, 5]]
+  - [-1, 2, C2PSA, [1024]]                      # 21 Edge-P5
+
+  # DSE P4/P5 fusion unchanged.
+  - [[6, 17], 1, DSEFusion, [1024, 2, True, 0.5, 0.5, 0.5, 8, 0.10, 0.50, 0.50, 1.0]] # 22 P4
+  - [[10, 21], 1, DSEFusion, [1024, 2, True, 0.5, 0.5, 0.5, 8, 0.10, 0.75, 0.20, 1.0]] # 23 P5
+  - [-1, 1, C2PSA, [1024]]                                                                  # 24
+
+head:
+  # Original FPN/PAN.
+  - [24, 1, nn.Upsample, [None, 2, "nearest"]] # 25
+  - [[-1, 22], 1, Concat, [1]]                  # 26
+  - [-1, 2, CSP_MSDWResV2, [512, False]]        # 27
+  - [-1, 1, nn.Upsample, [None, 2, "nearest"]] # 28
+  - [[-1, 4], 1, Concat, [1]]                   # 29
+  - [-1, 2, CSP_MSDWResV2, [256, False]]        # 30 P3 semantic carrier
+  - [-1, 1, Conv, [256, 3, 2]]                  # 31
+  - [[-1, 27], 1, Concat, [1]]                  # 32
+  - [-1, 2, CSP_MSDWResV2, [512, False]]        # 33 P4
+  - [-1, 1, Conv, [512, 3, 2]]                  # 34
+  - [[-1, 24], 1, Concat, [1]]                  # 35
+  - [-1, 2, CSP_MSDWResV2, [1024, True]]        # 36 P5
+
+  # BCV args: [output width, P2 radii, descriptor width, detach Edge backbone].
+  - [13, 1, BCV, [64, [1, 2, 3], 64, True]]     # 37 Edge-P2 -> P3 center votes
+  - [[30, 37], 1, Concat, [1]]                  # 38 semantic P3 + vote evidence
+
+  # Original Detect class; only its P3 input receives additional vote channels.
+  - [[38, 33, 36], 1, Detect, [nc]]             # 39 Detect(P3, P4, P5)

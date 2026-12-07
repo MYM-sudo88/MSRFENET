@@ -1,0 +1,62 @@
+# AICEFusion ablation B: morphology calibration at P4 only; P5 remains the baseline fusion.
+nc: 80
+scales:
+  n: [0.50, 0.25, 1024]
+  s: [0.50, 0.50, 1024]
+  m: [0.50, 1.00, 512]
+  l: [1.00, 1.00, 512]
+  x: [1.00, 1.50, 512]
+
+backbone:
+  - [-1, 1, Conv, [64, 3, 2], 'RGB']
+  - [-1, 1, Conv, [128, 3, 2]]
+  - [-1, 2, CSP_MSDWResV2, [256, False, 0.25]]
+  - [-1, 1, Conv, [256, 3, 2]]
+  - [-1, 2, CSP_MSDWResV2, [512, False, 0.25]]  # 4 RGB-P3
+  - [-1, 1, Conv, [512, 3, 2]]
+  - [-1, 2, CSP_MSDWResV2, [512, True]]         # 6 RGB-P4
+  - [-1, 1, Conv, [1024, 3, 2]]
+  - [-1, 2, CSP_MSDWResV2, [1024, True]]
+  - [-1, 1, SPPF, [1024, 5]]
+  - [-1, 2, C2PSA, [1024]]                      # 10 RGB-P5
+
+  - [-1, 1, Conv, [64, 3, 2], 'X']              # 11 shallow Edge-P1 morphology source
+  - [-1, 1, Conv, [128, 3, 2]]
+  - [-1, 2, CSP_MSDWResV2, [256, False, 0.25]]
+  - [-1, 1, Conv, [256, 3, 2]]
+  - [-1, 2, CSP_MSDWResV2, [512, False, 0.25]]  # 15 Edge-P3
+  - [-1, 1, Conv, [512, 3, 2]]
+  - [-1, 2, CSP_MSDWResV2, [512, True]]         # 17 Edge-P4
+  - [-1, 1, Conv, [1024, 3, 2]]
+  - [-1, 2, CSP_MSDWResV2, [1024, True]]
+  - [-1, 1, SPPF, [1024, 5]]
+  - [-1, 2, C2PSA, [1024]]                      # 21 Edge-P5
+
+  - [[4, 15], 1, Concat, [1]]
+  - [-1, 2, CSP_MSDWResV2, [512, False, 0.25]]  # 23 fused P3
+
+  - [[6, 17, 11], 1, AICEFusion, [1024, "p4", 1, 0.35, 9]] # 24 fused P4
+
+  # P5 control: unchanged Concat + MSDWResV2 + C2PSA.
+  - [[10, 21], 1, Concat, [1]]                  # 25
+  - [-1, 2, CSP_MSDWResV2, [1024, True]]        # 26
+  - [-1, 1, C2PSA, [1024]]                      # 27 fused P5
+
+head:
+  - [27, 1, nn.Upsample, [None, 2, "nearest"]]
+  - [[-1, 24], 1, Concat, [1]]
+  - [-1, 2, CSP_MSDWResV2, [512, False]]        # 30
+
+  - [-1, 1, nn.Upsample, [None, 2, "nearest"]]
+  - [[-1, 23], 1, Concat, [1]]
+  - [-1, 2, CSP_MSDWResV2, [256, False]]        # 33 P3
+
+  - [-1, 1, Conv, [256, 3, 2]]
+  - [[-1, 30], 1, Concat, [1]]
+  - [-1, 2, CSP_MSDWResV2, [512, False]]        # 36 P4
+
+  - [-1, 1, Conv, [512, 3, 2]]
+  - [[-1, 27], 1, Concat, [1]]
+  - [-1, 2, CSP_MSDWResV2, [1024, True]]        # 39 P5
+
+  - [[33, 36, 39], 1, Detect, [nc]]             # 40

@@ -1,0 +1,60 @@
+# C3k2 + plain-Concat baseline for the shallow-Edge ECSS topology.
+# Controlled comparison:
+#   1) every CSP_MSDWResV2 is replaced by the native C3k2;
+#   2) ECSSFusion is replaced by a native Edge P3 stage + plain Concat + C3k2;
+#   3) no SPD/attention/gating/frequency-specific operator is used.
+
+nc: 80
+scales:
+  n: [0.50, 0.25, 1024]
+  s: [0.50, 0.50, 1024]
+  m: [0.50, 1.00, 512]
+  l: [1.00, 1.00, 512]
+  x: [1.00, 1.50, 512]
+
+backbone:
+  # Full RGB backbone (0-10).
+  - [-1, 1, Conv, [64, 3, 2], 'RGB']
+  - [-1, 1, Conv, [128, 3, 2]]
+  - [-1, 2, C3k2, [256, False, 0.25]]
+  - [-1, 1, Conv, [256, 3, 2]]
+  - [-1, 2, C3k2, [512, False, 0.25]]           # 4 RGB-P3
+  - [-1, 1, Conv, [512, 3, 2]]
+  - [-1, 2, C3k2, [512, True]]                  # 6 RGB-P4
+  - [-1, 1, Conv, [1024, 3, 2]]
+  - [-1, 2, C3k2, [1024, True]]
+  - [-1, 1, SPPF, [1024, 5]]
+  - [-1, 2, C2PSA, [1024]]                      # 10 RGB-P5
+
+  # Native Edge branch to P3 (11-15). The P2->P3 transition exactly mirrors
+  # the RGB branch: stride-2 Conv followed by C3k2.
+  - [-1, 1, Conv, [64, 3, 2], 'X']
+  - [-1, 1, Conv, [128, 3, 2]]
+  - [-1, 2, C3k2, [256, False, 0.25]]           # 13 Edge-P2/4
+  - [-1, 1, Conv, [256, 3, 2]]                  # 14 Edge downsample to P3/8
+  - [-1, 2, C3k2, [512, False, 0.25]]           # 15 Edge-P3
+
+head:
+  # Standard RGB FPN.
+  - [10, 1, nn.Upsample, [None, 2, "nearest"]]  # 16
+  - [[-1, 6], 1, Concat, [1]]                   # 17
+  - [-1, 2, C3k2, [512, False]]                 # 18 RGB semantic P4
+
+  - [-1, 1, nn.Upsample, [None, 2, "nearest"]] # 19
+  - [[-1, 4], 1, Concat, [1]]                   # 20
+  - [-1, 2, C3k2, [256, False]]                 # 21 RGB semantic P3
+
+  # Plain baseline fusion at a common native P3 scale.
+  - [[21, 4, 15], 1, Concat, [1]]               # 22 semantic P3 + RGB-P3 + Edge-P3
+  - [-1, 2, C3k2, [256, False]]                 # 23 fused P3
+
+  # Standard PAN.
+  - [-1, 1, Conv, [256, 3, 2]]                  # 24
+  - [[-1, 18], 1, Concat, [1]]                  # 25
+  - [-1, 2, C3k2, [512, False]]                 # 26 P4
+
+  - [-1, 1, Conv, [512, 3, 2]]                  # 27
+  - [[-1, 10], 1, Concat, [1]]                  # 28
+  - [-1, 2, C3k2, [1024, True]]                 # 29 P5
+
+  - [[23, 26, 29], 1, Detect, [nc]]             # 30 Detect(P3, P4, P5)
